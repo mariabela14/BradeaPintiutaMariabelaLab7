@@ -1,4 +1,3 @@
-using SQLite;
 using BradeaPintiutaMariabelaLab7.Data;
 using BradeaPintiutaMariabelaLab7.Models;
 
@@ -6,12 +5,12 @@ namespace BradeaPintiutaMariabelaLab7;
 
 public partial class ListPage : ContentPage, IQueryAttributable
 {
-    readonly ShoppingListDatabase database;
+    readonly IShopListService service;
 
-    public ListPage(ShoppingListDatabase database)
+    public ListPage(IShopListService service)
     {
         InitializeComponent();
-        this.database = database;
+        this.service = service;
     }
 
     public void ApplyQueryAttributes(IDictionary<string, object> query)
@@ -48,14 +47,18 @@ public partial class ListPage : ContentPage, IQueryAttributable
 
         try
         {
-            await database.SaveShopListAsync(slist);
+            await service.SaveShopListAsync(slist);
             await Shell.Current.GoToAsync("..");
         }
-        catch (SQLiteException)
+        catch (InvalidOperationException ex)
+        {
+            await DisplayAlertAsync("Descriere duplicată", ex.Message, "OK");
+        }
+        catch (HttpRequestException ex)
         {
             await DisplayAlertAsync(
                 "Eroare",
-                "Există deja o listă cu această descriere.",
+                $"Lista nu a putut fi salvată: {ex.Message}",
                 "OK");
         }
     }
@@ -75,7 +78,18 @@ public partial class ListPage : ContentPage, IQueryAttributable
             if (!confirm)
                 return;
 
-            await database.DeleteShopListAsync(slist);
+            try
+            {
+                await service.DeleteShopListAsync(slist);
+            }
+            catch (HttpRequestException ex)
+            {
+                await DisplayAlertAsync(
+                    "Eroare",
+                    $"Lista nu a putut fi ștearsă: {ex.Message}",
+                    "OK");
+                return;
+            }
         }
 
         await Shell.Current.GoToAsync("..");

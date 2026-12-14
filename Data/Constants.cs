@@ -1,14 +1,11 @@
-﻿namespace BradeaPintiutaMariabelaLab7.Data;
+﻿using Microsoft.Maui.Devices;
+
+namespace BradeaPintiutaMariabelaLab7.Data;
 
 public static class Constants
 {
-    public const string DatabaseFilename = "ShoppingList.db3";
-
-    public const SQLite.SQLiteOpenFlags Flags =
-        SQLite.SQLiteOpenFlags.ReadWrite |
-        SQLite.SQLiteOpenFlags.Create |
-        SQLite.SQLiteOpenFlags.SharedCache;
-
-    public static string DatabasePath =>
-        Path.Combine(FileSystem.AppDataDirectory, DatabaseFilename);
+    public static string BaseAddress =
+        DeviceInfo.Platform == DevicePlatform.Android
+            ? "http://10.0.2.2:5083/"
+            : "http://localhost:5083/";
 }

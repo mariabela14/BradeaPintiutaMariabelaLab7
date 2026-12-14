@@ -5,31 +5,64 @@ namespace BradeaPintiutaMariabelaLab7;
 
 public partial class ListEntryPage : ContentPage
 {
-    readonly ShoppingListDatabase database;
+    readonly IShopListService service;
 
-    public ListEntryPage(ShoppingListDatabase database)
+    public ListEntryPage(IShopListService service)
     {
         InitializeComponent();
-        this.database = database;
+        this.service = service;
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        collectionView.ItemsSource = await database.GetShopListsAsync();
+
+        if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
+        {
+            await DisplayAlertAsync(
+                "Fără conexiune",
+                "Verificați conexiunea la internet.",
+                "OK");
+            return;
+        }
+
+        try
+        {
+            collectionView.ItemsSource = await service.GetShopListsAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            await DisplayAlertAsync(
+                "Eroare",
+                $"Listele nu au putut fi încărcate: {ex.Message}",
+                "OK");
+        }
     }
 
     async void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
     {
-        collectionView.ItemsSource = await database.SearchShopListsAsync(e.NewTextValue ?? string.Empty);
+        try
+        {
+            collectionView.ItemsSource =
+                await service.SearchShopListsAsync(e.NewTextValue ?? string.Empty);
+        }
+        catch (HttpRequestException ex)
+        {
+            await DisplayAlertAsync(
+                "Eroare",
+                $"Căutarea nu a putut fi efectuată: {ex.Message}",
+                "OK");
+        }
     }
 
     async void OnShopListAddedClicked(object? sender, EventArgs e)
     {
-        await Shell.Current.GoToAsync(nameof(ListPage), new Dictionary<string, object>
-        {
-            ["ShopList"] = new ShopList()
-        });
+        await Shell.Current.GoToAsync(
+            nameof(ListPage),
+            new Dictionary<string, object>
+            {
+                ["ShopList"] = new ShopList()
+            });
     }
 
     async void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -39,9 +72,11 @@ public partial class ListEntryPage : ContentPage
 
         collectionView.SelectedItem = null;
 
-        await Shell.Current.GoToAsync(nameof(ListPage), new Dictionary<string, object>
-        {
-            ["ShopList"] = slist
-        });
+        await Shell.Current.GoToAsync(
+            nameof(ListPage),
+            new Dictionary<string, object>
+            {
+                ["ShopList"] = slist
+            });
     }
 }
