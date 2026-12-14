@@ -55,6 +55,27 @@ public partial class ListEntryPage : ContentPage
         }
     }
 
+    async void OnRefreshing(object? sender, EventArgs e)
+    {
+        try
+        {
+            collectionView.ItemsSource = string.IsNullOrWhiteSpace(searchBar.Text)
+                ? await service.GetShopListsAsync()
+                : await service.SearchShopListsAsync(searchBar.Text);
+        }
+        catch (HttpRequestException ex)
+        {
+            await DisplayAlertAsync(
+                "Eroare",
+                $"Listele nu au putut fi reîncărcate: {ex.Message}",
+                "OK");
+        }
+        finally
+        {
+            refreshView.IsRefreshing = false;
+        }
+    }
+
     async void OnShopListAddedClicked(object? sender, EventArgs e)
     {
         await Shell.Current.GoToAsync(
